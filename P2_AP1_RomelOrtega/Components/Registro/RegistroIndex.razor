@@ -1,0 +1,75 @@
+﻿@page "/Registro/index"
+@using P2_AP1_RomelOrtega.Models
+@using System.Linq
+@using P2_AP1_RomelOrtega.Service
+@inject RegistroService RegistroService
+@inject NavigationManager navigationManager
+@rendermode InteractiveServer
+
+<PageTitle>Control de</PageTitle>
+
+<div class="container mt-4">
+	<div class="card shadow-sm">
+		<div class="card-header bg-white text-center">
+			<h5 class="mb-0">Consulta </h5>
+		</div>
+		<div class="card-body">
+
+			<div class="row mb-3">
+				<div class="col-md-3">
+					<label class="form-label fw-bold">Desde:</label>
+					<InputDate @bind-Value="FechaDesde" class="form-control" />
+				</div>
+				<div class="col-md-3">
+					<label class="form-label fw-bold">Hasta:</label>
+					<InputDate @bind-Value="FechaHasta" class="form-control" />
+				</div>
+			</div>
+			<div class="row align-baseline-items-center mb-3">
+				<div class="col-md-3">
+					<label class="form-label fw-bold">Filtrar por:</label>
+					<InputSelect class="form-select" @bind-Value="Filtro">
+						<option value="IdEntrda">ID</option>
+					</InputSelect>
+				</div>
+				<div class="col-md-5">
+					<label class="form-label fw-bold">Búsqueda:</label>
+					<div class="input-group">
+						<input class="form-control" @bind="ValorFiltro" placeholder="Buscar..." />
+						<button type="button" class="btn btn-primary" @onclick="Buscar">
+							<i class="bi bi-search"></i> Buscar
+						</button>
+					</div>
+				</div>
+
+				<div class="col-md-4 text-end mt-4 mt-md-0">
+					<a href="/Huacales/Create" class="btn btn-success">
+						<i class="bi bi-plus-circle me-1"></i> Crear
+					</a>
+				</div>
+			</div>
+
+			<table class="table table-bordered text-center align-middle" style="border-color: #dee2e6;">
+				<thead class="table-light">
+					<tr>
+						<th>ID</th>
+						<th>Editar</th>
+						<th>Eliminar</th>
+					</tr>
+				</thead>
+				<tbody>
+				</tbody>
+			</table>
+		</div>
+	</div>
+</div>
+
+@code {
+	public string Filtro { get; set; }
+	public DateTime FechaDesde { get; set; }
+	public DateTime FechaHasta { get; set; }
+	public string ValorFiltro { get; set; }
+
+	public void Buscar() { }
+}
+

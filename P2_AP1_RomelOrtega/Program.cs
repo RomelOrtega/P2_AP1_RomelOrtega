@@ -1,11 +1,16 @@
+using Microsoft.EntityFrameworkCore;
 using P2_AP1_RomelOrtega.Components;
+using P2_AP1_RomelOrtega.DAL;
+using P2_AP1_RomelOrtega.Service;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
-
+var ConStr = builder.Configuration.GetConnectionString("Sqlite");
+builder.Services.AddDbContextFactory<Contexto>(o => o.UseSqlite(ConStr));
+builder.Services.AddScoped<RegistroService>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
