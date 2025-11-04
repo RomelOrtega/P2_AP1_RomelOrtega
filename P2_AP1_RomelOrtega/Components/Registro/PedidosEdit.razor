@@ -1,0 +1,267 @@
+﻿@page "/Pedidos/Edit/{PedidoId:int}"
+@using Microsoft.EntityFrameworkCore
+@using P2_AP1_RomelOrtega.DAL
+@using P2_AP1_RomelOrtega.Models
+@using P2_AP1_RomelOrtega.Service
+@inject IDbContextFactory<Contexto> DbFactory
+@inject PedidosService pedidosService
+@inject NavigationManager navigationManager
+@rendermode InteractiveServer
+<PageTitle>Editar Pedido</PageTitle>
+
+@if (pedido != null)
+{
+    <div class="container mt-4">
+        <div class="card shadow-lg">
+            <div class="card-header bg-light text-center">
+                <h4 class="fw-bold mb-0">Editar Pedido</h4>
+            </div>
+
+            <EditForm Model="pedido" OnValidSubmit="GuardarCambios">
+                <DataAnnotationsValidator />
+
+                <div class="card-body">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">PedidoId:</label>
+                        <InputNumber class="form-control" @bind-Value="pedido.PedidoId" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Fecha:</label>
+                        <InputDate class="form-control" @bind-Value="pedido.Fecha" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Nombre del Cliente:</label>
+                        <InputText class="form-control" @bind-Value="pedido.NombreCliente" />
+                    </div>
+
+                    <div class="border border-success rounded p-3 mt-4" style="background-color: white;">
+                        <h5 class="fw-bold mb-3">Detalles</h5>
+
+                        <div class="row g-2 align-items-end mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Componente:</label>
+                                <InputSelect class="form-select" @bind-Value="DetalleSeleccionado.ComponenteId">
+                                    <option value="0">Seleccione un componente</option>
+                                    @foreach (var c in ListaComponentes)
+                                    {
+                                        <option value="@c.ComponenteId">@c.Descripcion (Existencia: @c.Existencia)</option>
+                                    }
+                                </InputSelect>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label">Cantidad:</label>
+                                <InputNumber class="form-control" @bind-Value="DetalleSeleccionado.Cantidad" />
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label">Precio:</label>
+                                <InputNumber class="form-control" @bind-Value="DetalleSeleccionado.Precio" />
+                            </div>
+
+                            <div class="col-md-2 d-grid">
+                                <button type="button" class="btn btn-success bi bi-plus-circle" @onclick="AgregarDetalle">
+                                    Agregar
+                                </button>
+                            </div>
+                        </div>
+
+                        <table class="table table-bordered align-middle text-center">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Componente</th>
+                                    <th>Cantidad</th>
+                                    <th>Precio</th>
+                                    <th>Importe</th>
+                                    <th>Remover</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (pedido.DetallePedidos != null && pedido.DetallePedidos.Count > 0)
+                                {
+                                    @foreach (var detalle in pedido.DetallePedidos)
+                                    {
+                                        <tr>
+                                            <td>@ListaComponentes.FirstOrDefault(t => t.ComponenteId == detalle.ComponenteId)?.Descripcion</td>
+                                            <td>@detalle.Cantidad</td>
+                                            <td>@detalle.Precio.ToString("C2")</td>
+                                            <td>@(detalle.Cantidad* detalle.Precio)</td>
+                                            <td>
+                                                <button type="button" class="btn btn-outline-danger btn-sm bi bi-trash"
+                                                        @onclick="() => RemoverDetalle(detalle)">
+                                                    Remover
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-muted">No hay detalles</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(MensajeError))
+                    {
+                        <div class="alert alert-danger mt-3">@MensajeError</div>
+                    }
+                </div>
+
+                <div class="card-footer text-center">
+                    <a href="/Pedidos/Index" class="btn btn-secondary me-2">
+                        <span class="bi bi-arrow-left"></span> Volver
+                    </a>
+
+                    <button type="submit" class="btn btn-primary bi bi-save me-2"> Guardar Cambios</button>
+                    <button type="button" class="btn btn-danger" @onclick="() => ModalAEliminar = true">Eliminar</button>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+else
+{
+    <p class="text-center mt-5">Cargando datos...</p>
+}
+
+@if (ModalAEliminar && pedido != null)
+{
+    <div class="container">
+        <div class="card shadow-lg mt-4">
+            <div class="card-header bg-primary text-white border-bottom-0">
+                <h5 class="card-title mb-0">Eliminar Pedido</h5>
+            </div>
+
+            <div class="card-body text-danger py-3">
+                <h6 class="card-title mb-0">¿Estás seguro de que deseas eliminar este pedido?</h6>
+            </div>
+
+            <div class="card shadow-sm mx-3 mb-3">
+                <div class="card-header bg-light">
+                    <h5 class="card-title mb-0"><strong>Datos:</strong></h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2"><strong>ID del Pedido:</strong> @pedido.PedidoId</p>
+                    <p class="mb-2"><strong>Cliente:</strong> @pedido.NombreCliente</p>
+                    <p class="mb-2"><strong>Fecha:</strong> @pedido.Fecha.ToString("dd/MM/yyyy")</p>
+                    <p class="mb-2">
+                        <strong>Total:</strong>
+                        @(pedido.DetallePedidos?.Sum(d => d.Cantidad * d.Precio))
+                    </p>
+                </div>
+            </div>
+
+            <div class="card-footer bg-white d-flex gap-2 p-3 justify-content-end">
+                <button type="button" class="btn btn-secondary" @onclick="() => ModalAEliminar = false">
+                    <i class="bi bi-arrow-left-circle me-1"></i> Volver
+                </button>
+                <button type="button" class="btn btn-outline-danger" @onclick="ConfirmarEliminar">
+                    <i class="bi bi-trash me-1"></i> Eliminar
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int PedidoId { get; set; }
+    private Pedidos? pedido;
+    private PedidosDetalle DetalleSeleccionado { get; set; } = new();
+    private List<Componente> ListaComponentes { get; set; } = new();
+    private bool ModalAEliminar { get; set; } = false;
+    public string MensajeError { get; set; } = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var contexto = await DbFactory.CreateDbContextAsync();
+        ListaComponentes = await contexto.Componentes.ToListAsync();
+
+        if (PedidoId > 0)
+        {
+            pedido = await pedidosService.Buscar(PedidoId);
+            if (pedido.DetallePedidos == null)
+                pedido.DetallePedidos = new List<PedidosDetalle>();
+        }
+        else
+        {
+            pedido = new Pedidos
+            {
+                Fecha = DateTime.Now,
+                DetallePedidos = new List<PedidosDetalle>()
+            };
+        }
+    }
+
+    private void AgregarDetalle()
+    {
+        MensajeError = string.Empty;
+
+        if (DetalleSeleccionado == null || DetalleSeleccionado.ComponenteId <= 0)
+        {
+            MensajeError = "Seleccione un componente válido.";
+            return;
+        }
+        if (DetalleSeleccionado.Cantidad <= 0)
+        {
+            MensajeError = "La cantidad del detalle debe ser mayor a 0.";
+            return;
+        }
+
+        if (pedido?.DetallePedidos == null)
+            pedido.DetallePedidos = new List<PedidosDetalle>();
+
+        pedido.DetallePedidos.Add(new PedidosDetalle
+        {
+            ComponenteId = DetalleSeleccionado.ComponenteId,
+            Cantidad = DetalleSeleccionado.Cantidad,
+            Precio = DetalleSeleccionado.Precio
+        });
+
+        DetalleSeleccionado = new PedidosDetalle();
+    }
+
+    private void RemoverDetalle(PedidosDetalle detalle)
+    {
+        pedido?.DetallePedidos?.Remove(detalle);
+    }
+
+    private async Task GuardarCambios()
+    {
+        if (pedido == null) return;
+
+        var modificado = await pedidosService.Guardar(pedido);
+
+        if (modificado)
+        {
+            navigationManager.NavigateTo("/Pedidos/Index");
+        }
+        else
+        {
+            MensajeError = "No se pudo modificar correctamente.";
+        }
+    }
+
+    private async Task ConfirmarEliminar()
+    {
+        if (pedido == null) return;
+
+        var eliminado = await pedidosService.Eliminar(pedido.PedidoId);
+
+        if (eliminado)
+        {
+            ModalAEliminar = false;
+            navigationManager.NavigateTo("/Pedidos/Index");
+        }
+        else
+        {
+            MensajeError = "No se pudo eliminar correctamente.";
+        }
+    }
+}

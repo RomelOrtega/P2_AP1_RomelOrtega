@@ -1,151 +1,195 @@
-﻿@page "/Registro/Create"
+﻿@page "/Pedidos/Create"
+@using Microsoft.EntityFrameworkCore
+@using P2_AP1_RomelOrtega.DAL
 @using P2_AP1_RomelOrtega.Models
 @using System.Linq
 @using P2_AP1_RomelOrtega.Service
-@inject RegistroService RegistroService
-@inject NavigationManager NavigationManager
+@inject IDbContextFactory<Contexto> DbFactory
+@inject PedidosService pedidosService
+@inject NavigationManager navigationManager
+
 @rendermode InteractiveServer
-@* 
-<PageTitle>Control de</PageTitle>
+
+<PageTitle>Registrar Pedido</PageTitle>
+
 <div class="container mt-4">
-    <div class="card shadow-sm">
-        <div class="card-header bg-white text-center">
-            <h5 class="mb-0">Agregar nuevo </h5>
-        </div>
-        <div class="card-body">
-            <EditForm Model="---" OnValidSubmit="Guardar">
-                <DataAnnotationsValidator />
-
-                @if (!string.IsNullOrWhiteSpace(ErrorMessage))
-                {
-                    <div class="alert alert-danger" role="alert">
-                        @ErrorMessage
-                    </div>
-                }
-
-                <div class="mb-3">
-                    <label for="Fecha" class="form-label fw-bold">Fecha:</label>
-                    <InputDate id="Fecha" class="form-control" @bind-Value="M.Fecha" />
-                    <ValidationMessage For="() => M.Fecha" />
-                </div>
-
-                <div class="mb-3">
-                    <label for="Nombre" class="form-label fw-bold">Nombre del Cliente:</label>
-                    <InputText id="nombre" class="form-control" @bind-Value="M.NombreCliente" />
-                    <ValidationMessage For="() => M.NombreCliente" />
-                </div>
-
-                <div class="mb-3">
-                    <label for="Cantidad" class="form-label fw-bold">Cantidad Total:</label>
-                    <InputNumber id="Cantidad" class="form-control" @bind-Value="M.Cantidad" TValue="double" />
-                    <ValidationMessage For="() => M.Cantidad" />
-                </div>
-
-                <div class="mb-3">
-                    <label for="Precio" class="form-label fw-bold">Precio Total:</label>
-                    <InputNumber id="Precio" class="form-control" @bind-Value="M.Precio" TValue="decimal" />
-                    <ValidationMessage For="() => M.Precio" />
-                </div>
-
-                <div class="mb-3">
-                    <label for="Importe" class="form-label fw-bold">Importe Total:</label>
-                    <input type="text" id="Importe" class="form-control" value="@M.Importe.ToString("C2")" readonly />
-                </div>
-            </EditForm>
+    <div class="card shadow-lg">
+        <div class="card-header bg-light text-center">
+            <h4 class="fw-bold mb-0">Registro de Pedido</h4>
         </div>
 
-        <div class="mb-3 border p-3 border-success">
-            <h6 class="fw-bold">Agregar Detalle</h6>
-            <div class="row">
-                <div class="col-md-4">
-                    <label for="TipoHuacal" class="form-label">Tipo de Huacal:</label>
-                    <InputSelect id="TipoHuacal" class="form-control" @bind-Value="DetalleOriginal.IdTipo">
-                        <option value="0">Seleccione un tipo</option>
-                        @if (ListaTiposM != null)
-                        {
-                            @foreach (var tipo in ListaTiposM)
-                            {
-                                var agregada = M.EntradasHuacalesDetalles
-                                .Where(d => d.IdTipo == tipo.IdTipo)
-                                .Sum(d => d.Cantidad);
-                                var restante = tipo.Existencia - agregada;
+        <EditForm Model="pedido" OnValidSubmit="Guardar">
+            <DataAnnotationsValidator />
 
-                                @if (restante > 0)
+            <div class="card-body">
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">PedidoId:</label>
+                    <InputNumber class="form-control" @bind-Value="pedido.PedidoId" />
+                    <ValidationMessage For="@(() => pedido.PedidoId)" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Fecha:</label>
+                    <InputDate class="form-control" @bind-Value="pedido.Fecha" />
+                    <ValidationMessage For="@(() => pedido.Fecha)" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Nombre del Cliente:</label>
+                    <InputText class="form-control" @bind-Value="pedido.NombreCliente" />
+                    <ValidationMessage For="@(() => pedido.NombreCliente)" />
+                </div>
+
+                <div class="border border-success p-3" style="background-color: white;">
+                    <h5 class="fw-bold mb-3">Agregar Detalle</h5>
+
+                    <div class="row g-2 align-items-end mb-3">
+
+                        <div class="col-md-4">
+                            <label class="form-label">Componente:</label>
+                            <InputSelect class="form-select" @bind-Value="DetalleSeleccionado.ComponenteId">
+                                <option value="0">Seleccione un componente</option>
+                                @foreach (var c in ListaComponentes)
                                 {
-                                    <option value="@tipo.IdTipo">@tipo.Descripcion (Disponibles: @restante)</option>
+                                    <option value="@c.ComponenteId">@c.Descripcion (Existencia: @c.Existencia)</option>
                                 }
-                            }
-                        }
-                        else
-                        {
-                            <option value="0">Cargando tipos...</option>
-                        }
-                    </InputSelect>
-                </div>
-                <div class="col-md-3">
-                    <label for="CantidadDetalle" class="form-label">Cantidad:</label>
-                    <InputNumber id="CantidadDetalle" class="form-control" @bind-Value="DetalleOriginal.Cantidad" />
-                    @if (IsNegativeQuantity)
-                    {
-                        <div class="text-danger small">La cantidad no puede ser negativa.</div>
-                    }
-                </div>
-                <div class="col-md-3">
-                    <label for="PrecioDetalle" class="form-label">Precio:</label>
-                    <InputNumber id="PrecioDetalle" class="form-control" @bind-Value="DetalleOriginal.Precio" />
-                    @if (IsNegativePrice)
-                    {
-                        <div class="text-danger small">El precio no puede ser negativo.</div>
-                    }
-                </div>
-                <div class="col-md-2 d-flex align-items-end">
-                    <button type="button" class="btn btn-success w-100" @onclick="AgregarDetalle">
-                        <i class="bi bi-plus-circle"></i> Agregar
-                    </button>
-                </div>
-            </div>
-        </div>
+                            </InputSelect>
+                        </div>
 
-        @if (M?.EntradasMDetalles?.Any() ?? false)
-        {
-            <div class="mb-3">
-                <table class="table table-bordered table-hover">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Tipo de M</th>
-                            <th>Cantidad</th>
-                            <th>Precio</th>
-                            <th>Importe</th>
-                            <th>Acción</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var detalle in M.EntradasHuacalesDetalles)
-                        {
+                        <div class="col-md-2">
+                            <label class="form-label">Precio:</label>
+                            <InputNumber class="form-control" @bind-Value="DetalleSeleccionado.Precio" />
+                        </div>
+
+                        <div class="col-md-2">
+                            <label class="form-label">Cantidad:</label>
+                            <InputNumber class="form-control" @bind-Value="DetalleSeleccionado.Cantidad" />
+                        </div>
+
+                        <div class="col-md-2">
+                            <label class="form-label">Importe:</label>
+                            <input class="form-control" value="@((DetalleSeleccionado.Cantidad * DetalleSeleccionado.Precio).ToString("N2"))" readonly />
+                        </div>
+
+                        <div class="col-md-2 d-grid">
+                            <button type="button" class="btn btn-success bi bi-plus-circle" @onclick="AgregarDetalle">
+                                Agregar
+                            </button>
+                        </div>
+                    </div>
+
+                    <table class="table table-bordered align-middle text-center">
+                        <thead style="background-color: #f8f9fa;">
                             <tr>
-                                <td>@(ListaTiposM?.FirstOrDefault(t => t.IdTipo == detalle.IdTipo)?.Descripcion ?? "Desconocido")</td>
-                                <td>@detalle.Cantidad</td>
-                                <td>@detalle.Precio.ToString("C2")</td>
-                                <td>@((detalle.Cantidad * detalle.Precio).ToString("C2"))</td>
-                                <td>
-                                    <button type="button" class="btn btn-danger btn-sm" @onclick="() => RemoverDetalle(detalle)">
-                                        <i class="bi bi-trash"></i> Remover
-                                    </button>
-                                </td>
+                                <th>ComponenteId</th>
+                                <th>Descripción</th>
+                                <th>Precio</th>
+                                <th>Cantidad</th>
+                                <th>Importe</th>
+                                <th>Acción</th>
                             </tr>
-                        }
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            @foreach (var det in pedido.DetallePedidos)
+                            {
+                                var componente = ListaComponentes.FirstOrDefault(t => t.ComponenteId == det.ComponenteId);
+                                <tr>
+                                    <td>@det.ComponenteId</td>
+                                    <td>@(componente?.Descripcion ?? "N/A")</td>
+                                    <td>@det.Precio.ToString("N2")</td>
+                                    <td>@det.Cantidad</td>
+                                    <td>@(det.Cantidad* det.Precio)</td>
+                                    <td>
+                                        <button type="button" class="btn btn-outline-danger btn-sm bi bi-trash"
+                                                @onclick="() => RemoverDetalle(det)">
+                                            Remover
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+
+                    <div class="d-flex justify-content-between mt-2">
+                        <div>
+                            <strong>Detalles agregados:</strong> @pedido.DetallePedidos.Count
+                        </div>
+                        <div>
+                            <strong>Total:</strong> @pedido.DetallePedidos.Sum(d => d.Cantidad * d.Precio).ToString("C2")
+                        </div>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(mensajeError))
+                {
+                    <div class="alert alert-danger mt-3">@mensajeError</div>
+                }
             </div>
-        }
-        <div class="card-footer bg-white d-flex justify-content-end gap-2">
-            <button type="submit" class="btn btn-primary" @onclick="GuardarM">
-                <i class="bi bi-save me-1"></i> Guardar
-            </button>
-            <a href="/Huacales/Index" class="btn btn-secondary">
-                <i class="bi bi-arrow-left-circle me-1"></i> Cancelar
-            </a>
-        </div>
+
+            <div class="card-footer text-center">
+                <a href="/Pedidos/Index" class="btn btn-secondary me-2">
+                    <span class="bi bi-arrow-left"></span> Volver
+                </a>
+
+                <button type="submit" class="btn btn-primary bi bi-save"> Guardar</button>
+            </div>
+        </EditForm>
     </div>
 </div>
- *@
+
+@code {
+    private string mensajeError = string.Empty;
+    private Pedidos pedido = new Pedidos();
+    private PedidosDetalle DetalleSeleccionado = new();
+    private List<Componente> ListaComponentes = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var contexto = await DbFactory.CreateDbContextAsync();
+        ListaComponentes = await contexto.Componentes.ToListAsync();
+        pedido.Fecha = DateTime.Now;
+    }
+
+    private void AgregarDetalle()
+    {
+        mensajeError = string.Empty;
+
+        if (DetalleSeleccionado.ComponenteId > 0 && DetalleSeleccionado.Cantidad > 0 && DetalleSeleccionado.Precio > 0)
+        {
+            pedido.DetallePedidos.Add(new PedidosDetalle
+            {
+                PedidoId = pedido.PedidoId,
+                ComponenteId = DetalleSeleccionado.ComponenteId,
+                Cantidad = DetalleSeleccionado.Cantidad,
+                Precio = DetalleSeleccionado.Precio
+            });
+
+            DetalleSeleccionado = new PedidosDetalle();
+        }
+        else
+        {
+            mensajeError = "Debe completar todos los campos del detalle antes de agregar.";
+        }
+    }
+
+    private void RemoverDetalle(PedidosDetalle detalle)
+    {
+        pedido.DetallePedidos.Remove(detalle);
+    }
+
+    private async Task Guardar()
+    {
+        pedido.Total = (double)pedido.DetallePedidos.Sum(d => d.Cantidad * d.Precio);
+        var creado = await pedidosService.Guardar(pedido);
+
+        if (creado)
+        {
+            navigationManager.NavigateTo("/Pedidos/Index");
+        }
+        else
+        {
+            mensajeError = "No se pudo registrar el pedido correctamente.";
+        }
+    }
+}
