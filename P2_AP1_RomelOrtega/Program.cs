@@ -10,7 +10,7 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 var ConStr = builder.Configuration.GetConnectionString("Sqlite");
 builder.Services.AddDbContextFactory<Contexto>(o => o.UseSqlite(ConStr));
-builder.Services.AddScoped<RegistroService>();
+builder.Services.AddScoped<PedidosService>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

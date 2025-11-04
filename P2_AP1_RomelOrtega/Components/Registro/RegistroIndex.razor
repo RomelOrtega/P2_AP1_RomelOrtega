@@ -1,75 +1,215 @@
-﻿@page "/Registro/index"
+﻿@page "/Pedidos/Index"
 @using P2_AP1_RomelOrtega.Models
 @using System.Linq
 @using P2_AP1_RomelOrtega.Service
-@inject RegistroService RegistroService
-@inject NavigationManager navigationManager
+@inject PedidosService pedidosService
 @rendermode InteractiveServer
 
-<PageTitle>Control de</PageTitle>
+<PageTitle>Consulta de Pedidos</PageTitle>
 
 <div class="container mt-4">
-	<div class="card shadow-sm">
-		<div class="card-header bg-white text-center">
-			<h5 class="mb-0">Consulta </h5>
-		</div>
-		<div class="card-body">
+    <div class="card shadow">
+        <div class="card-header text-center bg-white">
+            <h5 class="mb-0">Consulta de Pedidos</h5>
+        </div>
+        <div class="card-body">
 
-			<div class="row mb-3">
-				<div class="col-md-3">
-					<label class="form-label fw-bold">Desde:</label>
-					<InputDate @bind-Value="FechaDesde" class="form-control" />
-				</div>
-				<div class="col-md-3">
-					<label class="form-label fw-bold">Hasta:</label>
-					<InputDate @bind-Value="FechaHasta" class="form-control" />
-				</div>
-			</div>
-			<div class="row align-baseline-items-center mb-3">
-				<div class="col-md-3">
-					<label class="form-label fw-bold">Filtrar por:</label>
-					<InputSelect class="form-select" @bind-Value="Filtro">
-						<option value="IdEntrda">ID</option>
-					</InputSelect>
-				</div>
-				<div class="col-md-5">
-					<label class="form-label fw-bold">Búsqueda:</label>
-					<div class="input-group">
-						<input class="form-control" @bind="ValorFiltro" placeholder="Buscar..." />
-						<button type="button" class="btn btn-primary" @onclick="Buscar">
-							<i class="bi bi-search"></i> Buscar
-						</button>
-					</div>
-				</div>
+            <div class="row align-items-end mb-3">
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">Desde:</label>
+                    <InputDate class="form-control" @bind-Value="FechaDesde" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">Hasta:</label>
+                    <InputDate class="form-control" @bind-Value="FechaHasta" />
+                </div>
 
-				<div class="col-md-4 text-end mt-4 mt-md-0">
-					<a href="/Huacales/Create" class="btn btn-success">
-						<i class="bi bi-plus-circle me-1"></i> Crear
-					</a>
-				</div>
-			</div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">Filtrar por:</label>
+                    <InputSelect class="form-select" @bind-Value="Filtro">
+                        <option value="Id">PedidoId</option>
+                        <option value="Cliente">NombreCliente</option>
+                    </InputSelect>
+                </div>
 
-			<table class="table table-bordered text-center align-middle" style="border-color: #dee2e6;">
-				<thead class="table-light">
-					<tr>
-						<th>ID</th>
-						<th>Editar</th>
-						<th>Eliminar</th>
-					</tr>
-				</thead>
-				<tbody>
-				</tbody>
-			</table>
-		</div>
-	</div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">Búsqueda:</label>
+                    <div class="input-group">
+                        <input class="form-control" @bind="ValorFiltro" placeholder="Buscar..." />
+                        <button type="button" class="btn btn-primary" @onclick="Buscar">
+                            <i class="bi bi-search me-1"></i>Buscar
+                        </button>
+                    </div>
+                </div>
+
+                <div class="col-md-4 ms-auto text-end">
+                    <a href="/Pedidos/Create" class="btn btn-success">
+                        <i class="bi bi-plus-circle me-1"></i> Crear
+                    </a>
+                </div>
+            </div>
+
+            <table class="table table-bordered text-center align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>PedidoId</th>
+                        <th>Cliente</th>
+                        <th>Fecha</th>
+                        <th>Descripción</th>
+                        <th>Cantidad</th>
+                        <th>Total</th>
+                        <th>Editar</th>
+                        <th>Eliminar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in ListaPedidos)
+                    {
+                        var totalPedido = p.DetallePedidos.Sum(d => d.Cantidad * d.Precio);
+
+                        @if (p.DetallePedidos != null && p.DetallePedidos.Count > 0)
+                        {
+                            foreach (var d in p.DetallePedidos)
+                            {
+                                <tr>
+                                    <td>@p.PedidoId</td>
+                                    <td>@p.NombreCliente</td>
+                                    <td>@p.Fecha.ToShortDateString()</td>
+                                    <td>@d.Componente</td>
+                                    <td>@d.Cantidad</td>
+                                    <td>@(d.Cantidad* d.Precio)</td>
+                                    <td>
+                                        <a href="/Pedidos/Edit/@p.PedidoId" class="btn btn-outline-success btn-sm">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-outline-danger btn-sm" @onclick="() => MostraModalEliminar(p)">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td>@p.PedidoId</td>
+                                <td>@p.NombreCliente</td>
+                                <td>@p.Fecha.ToShortDateString()</td>
+                                <td colspan="3" class="text-muted">Sin detalles</td>
+                                <td>
+                                    <a href="/Pedidos/Edit/@p.PedidoId" class="btn btn-outline-success btn-sm">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                </td>
+                                <td>
+                                    <button class="btn btn-outline-danger btn-sm" @onclick="() => MostraModalEliminar(p)">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+
+            <div class="d-flex justify-content-between mt-3">
+                <strong>Conteo:</strong> @ListaPedidos.Count
+                <strong>Total:</strong>
+                @ListaPedidos.Sum(p => p.DetallePedidos.Sum(d => d.Cantidad * d.Precio)).ToString("C2")
+            </div>
+        </div>
+    </div>
 </div>
 
-@code {
-	public string Filtro { get; set; }
-	public DateTime FechaDesde { get; set; }
-	public DateTime FechaHasta { get; set; }
-	public string ValorFiltro { get; set; }
+@if (ModalAEliminar && PedidoSeleccionado != null)
+{
+    <div class="container">
+        <div class="card shadow-lg mt-4">
+            <div class="card-header bg-primary text-white border-bottom-0">
+                <h5 class="card-title mb-0">Eliminar Pedido</h5>
+            </div>
 
-	public void Buscar() { }
+            <div class="card-body text-danger py-3">
+                <h6 class="card-title mb-0">¿Estás seguro de que deseas eliminar este pedido?</h6>
+            </div>
+
+            <div class="card shadow-sm mx-3 mb-3">
+                <div class="card-header bg-light">
+                    <h5 class="card-title mb-0"><strong>Datos:</strong></h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2"><strong>ID del Pedido:</strong> @PedidoSeleccionado.PedidoId</p>
+                    <p class="mb-2"><strong>Cliente:</strong> @PedidoSeleccionado.NombreCliente</p>
+                    <p class="mb-2"><strong>Fecha:</strong> @PedidoSeleccionado.Fecha.ToString("dd/MM/yyyy")</p>
+                    <p class="mb-2">
+                        <strong>Total:</strong>
+                        @PedidoSeleccionado.DetallePedidos.Sum(d => d.Cantidad * d.Precio).ToString("C2")
+                    </p>
+                </div>
+            </div>
+
+            <div class="card-footer bg-white d-flex gap-2 p-3">
+                <button type="button" class="btn btn-secondary" @onclick="() => ModalAEliminar = false">
+                    <i class="bi bi-arrow-left-circle me-1"></i> Volver
+                </button>
+                <button type="button" class="btn btn-outline-danger" @onclick="EliminarPedido">
+                    <i class="bi bi-trash me-1"></i> Eliminar
+                </button>
+            </div>
+        </div>
+    </div>
 }
 
+@code {
+    private List<Pedidos> ListaPedidos { get; set; } = new();
+    private bool ModalAEliminar = false;
+    private Pedidos? PedidoSeleccionado;
+
+    private string Filtro { get; set; } = "Id";
+    private string ValorFiltro { get; set; } = string.Empty;
+    private DateTime? FechaDesde { get; set; }
+    private DateTime? FechaHasta { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        ListaPedidos = await pedidosService.Listar(p => true);
+    }
+
+    private async Task Buscar()
+    {
+        var lista = await pedidosService.Listar(p => true);
+
+        if (!string.IsNullOrWhiteSpace(ValorFiltro))
+        {
+            if (Filtro == "Id" && int.TryParse(ValorFiltro, out int id))
+                lista = lista.Where(p => p.PedidoId == id).ToList();
+            else if (Filtro == "Cliente")
+                lista = lista.Where(p => p.NombreCliente != null &&
+                          p.NombreCliente.Contains(ValorFiltro, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
+        if (FechaDesde != null)
+            lista = lista.Where(p => p.Fecha.Date >= FechaDesde.Value.Date).ToList();
+        if (FechaHasta != null)
+            lista = lista.Where(p => p.Fecha.Date <= FechaHasta.Value.Date).ToList();
+
+        ListaPedidos = lista;
+    }
+
+    private void MostraModalEliminar(Pedidos pedido)
+    {
+        PedidoSeleccionado = pedido;
+        ModalAEliminar = true;
+    }
+
+    private async Task EliminarPedido()
+    {
+        if (PedidoSeleccionado != null && await pedidosService.Eliminar(PedidoSeleccionado.PedidoId))
+        {
+            ModalAEliminar = false;
+            ListaPedidos = await pedidosService.Listar(p => true);
+        }
+    }
+}
